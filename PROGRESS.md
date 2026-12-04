@@ -1034,3 +1034,8 @@ _M1's 7-day trial was skipped at PTR's request ("I don't have time to test it fo
 - Open questions from `REFERENCE_NOTES.md` (todo sort order, weight-trend insight, golden fixtures) still default as proposed until PTR answers.
 
 _All PRD features are done. Waiting for PTR._
+
+## Website
+- Built: web build + Vercel hosting, home-screen install (manifest, icon), web guards for reminders and step counting.
+- Verify: open the Vercel URL on the phone, sign in, Share → Add to Home Screen.
+- Gaps: no reminders on web; no automatic steps on web; the Supabase Redirect URLs must include the website address for email links.

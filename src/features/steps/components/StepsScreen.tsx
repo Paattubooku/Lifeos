@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Footprints, HeartPulse, Plus, RefreshCw } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { Bars } from '@/features/money/components/SpendBars';
 import { useProfile } from '@/features/profile/hooks/useProfileData';
@@ -267,32 +267,34 @@ export function StepsScreen({ now: fixedNow }: { now?: number } = {}) {
               />
             </View>
           )}
-          <View style={[styles.connectCol, { borderColor: colors.hairline }]}>
-            <Text variant="sub" tone="secondary">
-              {s.motion === 'denied'
-                ? 'Motion & Fitness is off for this app. Turn it on in Settings → Privacy & Security → Motion & Fitness, then try again.'
-                : 'Let your iPhone count steps for you: free, no setup.'}
-            </Text>
-            <Button
-              icon={Footprints}
-              label={busy ? 'Starting…' : 'Count steps automatically'}
-              accessibilityLabel="Count steps automatically"
-              disabled={busy}
-              fullWidth
-              onPress={() => void startCounting()}
-            />
-            <Button
-              icon={HeartPulse}
-              size="sm"
-              variant="ghost"
-              label={
-                s.link === 'denied' ? 'Connect Health (access was not given)' : 'Connect Health'
-              }
-              accessibilityLabel="Connect Health"
-              disabled={busy}
-              onPress={() => void connect()}
-            />
-          </View>
+          {Platform.OS === 'web' ? null : (
+            <View style={[styles.connectCol, { borderColor: colors.hairline }]}>
+              <Text variant="sub" tone="secondary">
+                {s.motion === 'denied'
+                  ? 'Motion & Fitness is off for this app. Turn it on in Settings → Privacy & Security → Motion & Fitness, then try again.'
+                  : 'Let your iPhone count steps for you: free, no setup.'}
+              </Text>
+              <Button
+                icon={Footprints}
+                label={busy ? 'Starting…' : 'Count steps automatically'}
+                accessibilityLabel="Count steps automatically"
+                disabled={busy}
+                fullWidth
+                onPress={() => void startCounting()}
+              />
+              <Button
+                icon={HeartPulse}
+                size="sm"
+                variant="ghost"
+                label={
+                  s.link === 'denied' ? 'Connect Health (access was not given)' : 'Connect Health'
+                }
+                accessibilityLabel="Connect Health"
+                disabled={busy}
+                onPress={() => void connect()}
+              />
+            </View>
+          )}
         </Card>
       )}
 

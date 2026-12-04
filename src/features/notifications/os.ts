@@ -2,6 +2,8 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { NOTIFICATIONS_SUPPORTED } from '@/lib/notifications';
+
 import type { Reminder } from './schedule';
 
 export const ANDROID_CHANNEL = 'reminders';
@@ -10,6 +12,7 @@ export const REST_ID = 'rest-timer';
 
 /** Show reminders while the app is open too; set up the Android channel once. */
 export async function configureNotifications(): Promise<void> {
+  if (!NOTIFICATIONS_SUPPORTED) return;
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true,
@@ -38,6 +41,7 @@ export async function applySchedule(
   reminders: readonly Reminder[],
   now = Date.now(),
 ): Promise<number> {
+  if (!NOTIFICATIONS_SUPPORTED) return 0;
   const perm = await Notifications.getPermissionsAsync().catch(() => null);
   if (!perm?.granted) return 0;
   // Replace reminders only; leave other notifications (the rest timer) alone.
@@ -76,6 +80,7 @@ export function routeFor(data: unknown): string | null {
 
 /** F11 AC2: the rest timer rings even with the app in the background. */
 export async function scheduleRestEnd(endsAt: number, body: string): Promise<void> {
+  if (!NOTIFICATIONS_SUPPORTED) return;
   await Notifications.cancelScheduledNotificationAsync(REST_ID).catch(() => undefined);
   if (endsAt <= Date.now()) return;
   const perm = await Notifications.getPermissionsAsync().catch(() => null);
@@ -91,11 +96,14 @@ export async function scheduleRestEnd(endsAt: number, body: string): Promise<voi
   });
 }
 
-export const cancelRestEnd = () =>
-  Notifications.cancelScheduledNotificationAsync(REST_ID).catch(() => undefined);
+export const cancelRestEnd = async () => {
+  if (!NOTIFICATIONS_SUPPORTED) return;
+  await Notifications.cancelScheduledNotificationAsync(REST_ID).catch(() => undefined);
+};
 
 /** Another account takes over this phone: drop every scheduled reminder (F25). */
 export const cancelAllReminders = async () => {
+  if (!NOTIFICATIONS_SUPPORTED) return;
   await Notifications.cancelAllScheduledNotificationsAsync().catch(() => undefined);
   // Delivered ones in Notification Center show scores and meal names too.
   await Notifications.dismissAllNotificationsAsync().catch(() => undefined);

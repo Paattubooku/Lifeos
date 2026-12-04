@@ -16,7 +16,8 @@
     "test:db": "scripts/db-test.sh",
     "gen:types": "scripts/db-test.sh --gen-types",
     "start:dev-client": "expo start --dev-client",
-    "publish": "eas update --branch main --message"
+    "publish": "eas update --branch main --message",
+    "build:web": "expo export --platform web && node scripts/web-postexport.mjs dist"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",

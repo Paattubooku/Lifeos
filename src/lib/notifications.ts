@@ -1,5 +1,8 @@
 import * as Notifications from 'expo-notifications';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
+
+/** Reminders are local phone notifications; the website has none. */
+export const NOTIFICATIONS_SUPPORTED = Platform.OS !== 'web';
 
 export type ReminderPermission = {
   granted: boolean;
@@ -8,6 +11,7 @@ export type ReminderPermission = {
 };
 
 export async function getReminderPermission(): Promise<ReminderPermission> {
+  if (!NOTIFICATIONS_SUPPORTED) return { granted: false, canAskAgain: false };
   try {
     const p = await Notifications.getPermissionsAsync();
     return { granted: p.granted, canAskAgain: p.canAskAgain };
@@ -19,7 +23,7 @@ export async function getReminderPermission(): Promise<ReminderPermission> {
 /** Asks the OS if it still may; otherwise opens the app's system settings. */
 export async function enableReminders(): Promise<ReminderPermission> {
   const current = await getReminderPermission();
-  if (current.granted) return current;
+  if (current.granted || !NOTIFICATIONS_SUPPORTED) return current;
   if (current.canAskAgain) {
     try {
       const p = await Notifications.requestPermissionsAsync();

@@ -3,6 +3,7 @@ import { BellOff, BellRing, X } from 'lucide-react-native';
 import { type ReactNode, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { NOTIFICATIONS_SUPPORTED } from '@/lib/notifications';
 import { useAppDispatch } from '@/store';
 import { Banner, Button, Card, Screen, Text, useSnackbar, useTheme } from '@/ui';
 
@@ -82,7 +83,11 @@ export function ProfileSettingsScreen() {
       accessory={close}
     >
       <Card kicker="Reminders" gap={8}>
-        {permission?.granted ? (
+        {!NOTIFICATIONS_SUPPORTED ? (
+          <Text variant="sub" tone="secondary">
+            Reminders ring in the phone app. The website can’t send them.
+          </Text>
+        ) : permission?.granted ? (
           <View style={styles.row} accessible accessibilityLabel="Reminders on">
             <BellRing size={18} color={colors.accents.success.text} strokeWidth={2} />
             <Text variant="sub">Reminders on</Text>

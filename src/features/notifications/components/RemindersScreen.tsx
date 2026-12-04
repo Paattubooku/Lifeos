@@ -18,6 +18,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useFood } from '@/features/food/hooks/useFood';
 import { useReminderPermission } from '@/features/profile/hooks/useReminderPermission';
+import { NOTIFICATIONS_SUPPORTED } from '@/lib/notifications';
 import { hhmm } from '@/features/routine/lib/blocks';
 import { useNow } from '@/features/today/hooks/useNow';
 import { useToday } from '@/features/today/hooks/useToday';
@@ -145,7 +146,13 @@ export function RemindersScreen({ now: fixedNow }: { now?: number } = {}) {
       withTabBar={false}
       back={{ label: 'More', onPress: () => router.back() }}
     >
-      {permission && !permission.granted ? (
+      {!NOTIFICATIONS_SUPPORTED ? (
+        <Banner
+          title="Reminders ring on the phone app"
+          body="The website can’t send reminders. Open Life on your phone to get them; your settings here still apply there."
+          testID="reminders-web"
+        />
+      ) : permission && !permission.granted ? (
         <Banner
           tone="warning"
           title="Reminders off — enable"

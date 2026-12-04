@@ -2,13 +2,15 @@ import * as Notifications from 'expo-notifications';
 import { type Href, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
+import { NOTIFICATIONS_SUPPORTED } from '@/lib/notifications';
+
 import { configureNotifications, routeFor } from '../os';
 
 /** Tapping a reminder opens its screen (also when it launched the app). */
 export function useNotificationRouting(enabled: boolean) {
   const router = useRouter();
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !NOTIFICATIONS_SUPPORTED) return;
     void configureNotifications();
     const open = (data: unknown) => {
       const url = routeFor(data);
