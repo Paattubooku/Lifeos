@@ -172,3 +172,4 @@ Decisions made during the build that the PRD left open. Format: date · feature 
 - New Edge Function route `POST /quick-log/steps {"steps", "date"?}` with the same personal token as the other Shortcuts. One row per day (`source = 'health'`); a lower number never replaces a higher one, because Health's count only grows and the Shortcut runs several times a day.
 - `date` is optional (defaults to the IST logical day) and may be from 6 days back to 1 day ahead, so a run after midnight (before the 03:00 day start) lands on the calendar day Health counted.
 - Setup guide: More → Integrations → "Shortcut · steps from Apple Health". The website's Steps screen links there.
+- iOS home-screen web apps with a see-through status bar report a page height short by the status bar, which left a strip under the tab bar. When `navigator.standalone` is true the page is sized to the screen height (the app always covers the whole screen there); browsers and Android are unchanged.

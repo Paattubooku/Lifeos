@@ -29,6 +29,22 @@ const head = [
   '<meta name="mobile-web-app-capable" content="yes" />',
   '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />',
   '<meta name="apple-mobile-web-app-title" content="Life" />',
+  // iOS home-screen apps with a see-through status bar report a page height
+  // that is short by the status bar, leaving a strip under the tab bar. There
+  // the app always covers the whole screen, so size it to the screen instead.
+  `<style id="life-standalone">html, body, #root { height: var(--app-h, 100%); }</style>`,
+  `<script>(function () {
+      if (!window.navigator.standalone) return;
+      var fit = function () {
+        var land = window.matchMedia('(orientation: landscape)').matches;
+        var a = window.screen.width, b = window.screen.height;
+        var h = land ? Math.min(a, b) : Math.max(a, b);
+        document.documentElement.style.setProperty('--app-h', h + 'px');
+      };
+      fit();
+      window.addEventListener('resize', fit);
+      window.addEventListener('orientationchange', fit);
+    })();</script>`,
 ].join('\n    ');
 
 const file = join(dist, 'index.html');
