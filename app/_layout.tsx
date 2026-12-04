@@ -13,9 +13,10 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavThemeProvider } fro
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect, useMemo } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { type ReactNode, useEffect, useMemo } from 'react';
+import { ActivityIndicator, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import { PersistGate } from 'redux-persist/integration/react';
 
@@ -30,6 +31,15 @@ import { persistor, store } from '@/store/root';
 import { SnackbarProvider, ThemeProvider, useTheme } from '@/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+/**
+ * On the web Expo Router reports zero safe-area insets, so the website ran
+ * under the iPhone status bar and home indicator. The real provider reads the
+ * browser's env(safe-area-inset-*) instead. Phones keep Expo Router's own.
+ */
+function WebSafeArea({ children }: { children: ReactNode }) {
+  return Platform.OS === 'web' ? <SafeAreaProvider>{children}</SafeAreaProvider> : children;
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -48,11 +58,13 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <Provider store={store}>
-        <PersistGate persistor={persistor} loading={null}>
-          <ThemedRoot />
-        </PersistGate>
-      </Provider>
+      <WebSafeArea>
+        <Provider store={store}>
+          <PersistGate persistor={persistor} loading={null}>
+            <ThemedRoot />
+          </PersistGate>
+        </Provider>
+      </WebSafeArea>
     </GestureHandlerRootView>
   );
 }

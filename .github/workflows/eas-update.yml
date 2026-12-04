@@ -1,23 +1,17 @@
 # Publishes the app to Expo's free hosting (EAS Update) so it opens in Expo Go
 # without a laptop running `npm start`. Needs the repository secret EXPO_TOKEN
 # (expo.dev → Settings → Access tokens) plus the two EXPO_PUBLIC_SUPABASE_*
-# secrets. Runs from the Actions tab (when on the default branch) or when a
-# commit whose message contains "[eas-update]" is pushed to a claude/* branch.
+# secrets. Manual only: run it from the Actions tab. Pushes never start it.
 name: Publish to Expo Go (EAS Update)
 
 on:
   workflow_dispatch:
-  push:
-    branches: ['claude/**']
 
 permissions:
   contents: read
 
 jobs:
   publish:
-    if: >-
-      github.event_name != 'push' ||
-      contains(github.event.head_commit.message, '[eas-update]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
