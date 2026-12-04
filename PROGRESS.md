@@ -1038,4 +1038,5 @@ _All PRD features are done. Waiting for PTR._
 ## Website
 - Built: web build + Vercel hosting, home-screen install (manifest, icon), web guards for reminders and step counting.
 - Verify: open the Vercel URL on the phone, sign in, Share → Add to Home Screen.
-- Gaps: no reminders on web; no automatic steps on web; the Supabase Redirect URLs must include the website address for email links.
+- Steps on web: an iPhone Shortcut sends Apple Health steps to `quick-log/steps` (guide in More → Integrations). Verify: run the Shortcut once, then open Steps on the website.
+- Gaps: no reminders on web; export doesn't work on web yet; the Supabase Redirect URLs must include the website address for email links.

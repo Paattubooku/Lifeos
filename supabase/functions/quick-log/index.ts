@@ -1,8 +1,16 @@
 // POST /functions/v1/quick-log/water   {"ml": 500}
 // POST /functions/v1/quick-log/expense {"amount": 240, "category"?, "payee"?, "note"?}
+// POST /functions/v1/quick-log/steps   {"steps": 8421, "date"?: "YYYY-MM-DD"}  (Apple Health)
 // Authorization: Bearer lifeos_pat_…   (iPhone Shortcuts / Siri, PRD F19)
-import { quickLogRow } from '../_shared/ingest.ts';
-import { admin, authenticate, categoriesOf, json, readJson } from '../_shared/server.ts';
+import { parseStepsBody, quickLogRow, stepsWrite } from '../_shared/ingest.ts';
+import {
+  type Admin,
+  admin,
+  authenticate,
+  categoriesOf,
+  json,
+  readJson,
+} from '../_shared/server.ts';
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'Use POST' });
@@ -11,6 +19,7 @@ Deno.serve(async (req) => {
   if (!userId) return json(401, { error: 'Invalid or revoked token' });
 
   const kind = new URL(req.url).pathname.split('/').filter(Boolean).pop() ?? '';
+  if (kind === 'steps') return logSteps(db, userId, await readJson(req));
   const cats = kind === 'expense' ? await categoriesOf(db, userId) : [];
   const r = quickLogRow(kind, await readJson(req), Date.now(), cats);
   if (!r.ok) return json(400, { error: r.error });
@@ -24,3 +33,36 @@ Deno.serve(async (req) => {
   if (error) return json(500, { error: error.message });
   return json(200, { ok: true, table: r.value.table, ...data, ...r.value.row });
 });
+
+/** One steps row per day (unique user_id + date): insert, raise, or leave as is. */
+async function logSteps(db: Admin, userId: string, body: unknown): Promise<Response> {
+  const p = parseStepsBody(body, Date.now());
+  if (!p.ok) return json(400, { error: p.error });
+  const { data: row, error: readError } = await db
+    .from('steps_log')
+    .select('id, steps, deleted_at')
+    .eq('user_id', userId)
+    .eq('date', p.date)
+    .maybeSingle();
+  if (readError) return json(500, { error: readError.message });
+  const write = stepsWrite(row, p.steps);
+  if (write === 'insert') {
+    const { error } = await db
+      .from('steps_log')
+      .insert({ user_id: userId, date: p.date, steps: p.steps, source: 'health' });
+    if (error) return json(500, { error: error.message });
+  } else if (write === 'update' && row) {
+    const { error } = await db
+      .from('steps_log')
+      .update({ steps: p.steps, source: 'health', deleted_at: null })
+      .eq('id', row.id);
+    if (error) return json(500, { error: error.message });
+  }
+  return json(200, {
+    ok: true,
+    table: 'steps_log',
+    date: p.date,
+    steps: write === 'none' && row ? row.steps : p.steps,
+    changed: write !== 'none',
+  });
+}

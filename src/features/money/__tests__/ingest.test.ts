@@ -10,9 +10,11 @@ import {
   istLogicalDate,
   last4,
   parseIngestBody,
+  parseStepsBody,
   processInbox,
   quickLogRow,
   sha256Hex,
+  stepsWrite,
 } from '../lib/ingest';
 import { classifySms } from '../lib/smsParser';
 import reference from './fixtures/sms-reference.json';
@@ -232,5 +234,52 @@ describe('ingest body and quick-log', () => {
     expect(readFileSync('src/features/money/lib/ingest.ts', 'utf8')).toBe(
       readFileSync('supabase/functions/_shared/ingest.ts', 'utf8'),
     );
+  });
+});
+
+describe('steps from Apple Health (quick-log/steps)', () => {
+  // 2026-11-23 10:00 IST
+  const now = Date.parse('2026-11-23T04:30:00Z');
+
+  it('defaults to the logical day and rounds the count', () => {
+    expect(parseStepsBody({ steps: 8421.6 }, now)).toEqual({
+      ok: true,
+      date: '2026-11-23',
+      steps: 8422,
+    });
+    expect(parseStepsBody({ steps: '0', date: '' }, now)).toEqual({
+      ok: true,
+      date: '2026-11-23',
+      steps: 0,
+    });
+  });
+
+  it('accepts a date from a week back to one day ahead', () => {
+    expect(parseStepsBody({ steps: 10, date: '2026-11-17' }, now)).toMatchObject({ ok: true });
+    expect(parseStepsBody({ steps: 10, date: '2026-11-24T00:10:00' }, now)).toEqual({
+      ok: true,
+      date: '2026-11-24',
+      steps: 10,
+    });
+    expect(parseStepsBody({ steps: 10, date: '2026-11-16' }, now)).toMatchObject({ ok: false });
+    expect(parseStepsBody({ steps: 10, date: '2026-11-25' }, now)).toMatchObject({ ok: false });
+    expect(parseStepsBody({ steps: 10, date: '23/11/2026' }, now)).toMatchObject({ ok: false });
+    expect(parseStepsBody({ steps: 10, date: 5 }, now)).toMatchObject({ ok: false });
+  });
+
+  it('rejects missing, negative and impossible counts', () => {
+    expect(parseStepsBody({}, now)).toMatchObject({ ok: false });
+    expect(parseStepsBody(null, now)).toMatchObject({ ok: false });
+    expect(parseStepsBody({ steps: -1 }, now)).toMatchObject({ ok: false });
+    expect(parseStepsBody({ steps: 100001 }, now)).toMatchObject({ ok: false });
+    expect(parseStepsBody({ steps: 'many' }, now)).toMatchObject({ ok: false });
+  });
+
+  it('never lowers a day: insert, raise, or leave it', () => {
+    expect(stepsWrite(null, 500)).toBe('insert');
+    expect(stepsWrite({ steps: 400, deleted_at: null }, 500)).toBe('update');
+    expect(stepsWrite({ steps: 500, deleted_at: null }, 500)).toBe('none');
+    expect(stepsWrite({ steps: 9000, deleted_at: null }, 500)).toBe('none');
+    expect(stepsWrite({ steps: 9000, deleted_at: '2026-11-23T00:00:00Z' }, 500)).toBe('update');
   });
 });

@@ -267,7 +267,22 @@ export function StepsScreen({ now: fixedNow }: { now?: number } = {}) {
               />
             </View>
           )}
-          {Platform.OS === 'web' ? null : (
+          {Platform.OS === 'web' ? (
+            <View style={[styles.connectCol, { borderColor: colors.hairline }]}>
+              <Text variant="sub" tone="secondary">
+                The website can’t count steps itself. An iPhone Shortcut can send your Apple Health
+                steps here a few times a day.
+              </Text>
+              <Button
+                icon={Footprints}
+                variant="secondary"
+                label="Set up the steps Shortcut"
+                accessibilityLabel="Set up the steps Shortcut"
+                fullWidth
+                onPress={() => router.push('/settings/integrations')}
+              />
+            </View>
+          ) : (
             <View style={[styles.connectCol, { borderColor: colors.hairline }]}>
               <Text variant="sub" tone="secondary">
                 {s.motion === 'denied'

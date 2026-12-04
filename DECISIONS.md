@@ -166,3 +166,9 @@ Decisions made during the build that the PRD left open. Format: date · feature 
 - `scripts/web-postexport.mjs` adds a web manifest, Apple touch icon and full-screen meta tags so the site can be added to the iPhone/Android home screen.
 - Reminders are phone-only: `NOTIFICATIONS_SUPPORTED` (false on web) turns every notification call into a no-op, and Reminders/Profile say so. The step-counting and Health buttons are hidden on web; manual step entry still works.
 - The Supabase URL and anon key are build-time `EXPO_PUBLIC_*` env vars on the Vercel project (public values; RLS protects data).
+
+## Steps on the website (Apple Health via iPhone Shortcut)
+- Browsers have no step counter, and web motion events stop when the screen locks, so the website gets steps from Apple Health through an iPhone Shortcut instead.
+- New Edge Function route `POST /quick-log/steps {"steps", "date"?}` with the same personal token as the other Shortcuts. One row per day (`source = 'health'`); a lower number never replaces a higher one, because Health's count only grows and the Shortcut runs several times a day.
+- `date` is optional (defaults to the IST logical day) and may be from 6 days back to 1 day ahead, so a run after midnight (before the 03:00 day start) lands on the calendar day Health counted.
+- Setup guide: More → Integrations → "Shortcut · steps from Apple Health". The website's Steps screen links there.

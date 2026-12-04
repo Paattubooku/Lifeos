@@ -5,6 +5,7 @@ import {
   ChevronUp,
   Copy,
   FlaskConical,
+  Footprints,
   KeyRound,
   MessageSquare,
   Mic,
@@ -42,6 +43,7 @@ export const ENDPOINTS = {
   sms: `${PROJECT_URL}/functions/v1/ingest-sms`,
   water: `${PROJECT_URL}/functions/v1/quick-log/water`,
   expense: `${PROJECT_URL}/functions/v1/quick-log/expense`,
+  steps: `${PROJECT_URL}/functions/v1/quick-log/steps`,
   widget: `${PROJECT_URL}/functions/v1/widget-summary`,
 };
 
@@ -276,6 +278,20 @@ export function IntegrationsScreen({ now: fixedNow }: { now?: number } = {}) {
             <CopyLine label="Expense URL" value={ENDPOINTS.expense} />
           </View>,
           'Headers: Authorization = Bearer + your token. JSON: "amount" = Provided Input, "category" = food (optional "payee", "note").',
+        ]}
+      />
+      <Guide
+        icon={Footprints}
+        title="Shortcut · steps from Apple Health"
+        steps={[
+          'Create a token above. Then Shortcuts → New Shortcut → Find Health Samples: Type is Steps, Start Date is Today.',
+          'Add Calculate Statistics: Sum of Health Samples. Add Format Date: Current Date, Custom, yyyy-MM-dd.',
+          <View key="u" style={styles.gap}>
+            <Text variant="sub">Add Get Contents of URL, method POST:</Text>
+            <CopyLine label="Steps URL" value={ENDPOINTS.steps} />
+          </View>,
+          'Headers: Authorization = Bearer + your token. Request Body: JSON, "steps" (Number) = Statistics Result, "date" (Text) = Formatted Date. Name it Send steps to Life and run it once; allow Health access.',
+          'Automation → New Automation → Time of Day (for example 9:00, 13:00, 18:00 and before bed) → Run Immediately → Send steps to Life. Each run sends the day so far; a lower number never replaces a higher one.',
         ]}
       />
       <Guide

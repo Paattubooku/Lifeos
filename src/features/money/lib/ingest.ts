@@ -12,6 +12,7 @@ export const MAX_SMS_LENGTH = 2000;
 export const INBOX_BATCH = 200;
 export const MAX_WATER_ML = 2000;
 export const MAX_QUICK_AMOUNT = 999999.99;
+export const MAX_DAY_STEPS = 100000;
 
 export const isTokenShaped = (token: string) => TOKEN_RE.test(token);
 export const last4 = (token: string) => token.slice(-4);
@@ -295,4 +296,45 @@ export function categoryIdFor(
   };
   const re = names[key];
   return (re && categories.find((c) => re.test(c.name))?.id) || null;
+}
+
+// ---------------------------------------------------------------------------
+// Steps from Apple Health (iPhone Shortcut → POST /quick-log/steps)
+// ---------------------------------------------------------------------------
+
+const DAY_MS = 86_400_000;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export type StepsRowLike = { steps: number; deleted_at: string | null } | null;
+
+/** The day and count a steps post is for: `{"steps": 8421, "date"?: "YYYY-MM-DD"}`. */
+export function parseStepsBody(
+  body: unknown,
+  now: number,
+): { ok: true; date: string; steps: number } | { ok: false; error: string } {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const steps = Math.round(Number(b.steps));
+  if (!Number.isFinite(steps) || steps < 0 || steps > MAX_DAY_STEPS)
+    return { ok: false, error: `Send {"steps": 0–${MAX_DAY_STEPS}}` };
+  const today = istLogicalDate(now);
+  if (b.date === undefined || b.date === null || b.date === '')
+    return { ok: true, date: today, steps };
+  const date = typeof b.date === 'string' ? b.date.trim().slice(0, 10) : '';
+  // A week back (catching up) to one day ahead (after midnight, before the 03:00 day start).
+  const earliest = istLogicalDate(now - 6 * DAY_MS);
+  const latest = istLogicalDate(now + DAY_MS);
+  if (!DATE_RE.test(date) || date < earliest || date > latest)
+    return { ok: false, error: 'Send "date" as YYYY-MM-DD within the last 7 days' };
+  return { ok: true, date, steps };
+}
+
+/**
+ * Health's count only grows during a day, and the Shortcut runs again and
+ * again: keep the bigger number, so a late or partial run (or a larger number
+ * typed by hand) is never lowered.
+ */
+export function stepsWrite(existing: StepsRowLike, steps: number): 'insert' | 'update' | 'none' {
+  if (!existing) return 'insert';
+  if (!existing.deleted_at && existing.steps >= steps) return 'none';
+  return 'update';
 }
